@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>墨 Manga Studio — AI Manga & Illustration Generator</title>
+  <meta name="description"
+    content="Generate stunning manga, anime, and illustration artwork powered by Gemini AI. Choose styles, set sizes, and bring your stories to life.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #06060b;
+      --surface: #0c0c14;
+      --surface2: #12121c;
+      --surface3: #1a1a28;
+      --surface4: #222233;
+      --border: rgba(255, 255, 255, 0.06);
+      --border-active: rgba(255, 255, 255, 0.14);
+      --text: #ececf0;
+      --text2: #8888a0;
+      --text3: #555566;
+      --accent: #e8b4b8;
+      --accent-sakura: #ff6b9d;
+      --accent-gold: #d4a574;
+      --accent-indigo: #8b7cf6;
+      --accent-cyan: #22d3ee;
+      --accent-red: #f87171;
+      --accent-green: #34d399;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Noise overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      opacity: 0.02;
+      pointer-events: none;
+      z-index: 9999;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ═══════════════════ SCROLLBAR ═══════════════════ */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* ═══════════════════ TOPBAR ═══════════════════ */
+    .topbar {
+      display: flex;
+      align-items: center;
+      padding: 12px 24px;
+      background: rgba(8, 8, 14, 0.95);
+      backdrop-filter: blur(24px) saturate(1.2);
+      border-bottom: 1px solid var(--border);
+      gap: 14px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 100;
+    }
+
+    .topbar::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 107, 157, 0.15) 20%, rgba(212, 165, 116, 0.4) 40%, rgba(139, 124, 246, 0.3) 60%, rgba(255, 107, 157, 0.15) 80%, transparent 100%);
+      animation: shimmerLine 8s ease-in-out infinite;
+      background-size: 200% 100%;
+    }
+
+    @keyframes shimmerLine {
+      0% {
+        background-position: 200% 0;
+      }
+
+      100% {
+        background-position: -200% 0;
+      }
+    }
+
+    .topbar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .topbar-logo .logo-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-sakura), var(--accent-indigo));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 20px rgba(255, 107, 157, 0.2);
+    }
+
+    .topbar h1 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent-gold) 100%);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: titleGlow 6s ease-in-out infinite;
+    }
+
+    @keyframes titleGlow {
+
+      0%,
+      100% {
+        background-position: 0% 50%;
+      }
+
+      50% {
+        background-position: 100% 50%;
+      }
+    }
+
+    .topbar h1 span {
+      font-weight: 400;
+      opacity: 0.5;
+      font-size: 12px;
+      margin-left: 6px;
+    }
+
+    .model-select {
+      padding: 7px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .model-select:hover {
+      border-color: var(--border-active);
+      background: var(--surface3);
+    }
+
+    .model-select:focus {
+      border-color: rgba(139, 124, 246, 0.5);
+      box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.08);
+    }
+
+    .api-input {
+      flex: 1;
+      max-width: 320px;
+      padding: 8px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      margin-left: auto;
+      transition: all 0.3s;
+    }
+
+    .api-input:focus {
+      border-color: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.03);
+    }
+
+    .api-input::placeholder {
+      color: var(--text3);
+    }
+
+    .topbar-links {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .topbar-link {
+      padding: 6px 14px;
+      border-radius: var(--radius-xs);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+      transition: all 0.3s;
+      cursor: pointer;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text2);
+    }
+
+    .topbar-link:hover {
+      color: var(--text);
+      border-color: var(--border-active);
+      transform: translateY(-1px);
+    }
+
+    .topbar-link.studio {
+      border-color: rgba(52, 211, 153, 0.3);
+      color: var(--accent-green);
+    }
+
+    .topbar-link.vertex {
+      border-color: rgba(212, 165, 116, 0.3);
+      color: var(--accent-gold);
+    }
+
+    /* ═══════════════════ MAIN LAYOUT ═══════════════════ */
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ═══════════════════ LEFT PANEL — Controls ═══════════════════ */
+    .controls-panel {
+      width: 420px;
+      min-width: 380px;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .controls-panel::before {
+      content: '';
+      position: absolute;
+      top: -100px;
+      left: -80px;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(255, 107, 157, 0.04) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      animation: orbFloat1 8s ease-in-out infinite;
+    }
+
+    @keyframes orbFloat1 {
+
+      0%,
+      100% {
+        transform: translate(0, 0);
+      }
+
+      50% {
+        transform: translate(30px, 40px);
+      }
+    }
+
+    .section {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-label::before {
+      content: '';
+      width: 3px;
+      height: 12px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, var(--accent-sakura), var(--accent-indigo));
+    }
+
+    /* ═══ Style Cards ═══ */
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .style-card {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface2);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .style-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.02), transparent);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .style-card:hover {
+      background: var(--surface3);
+      border-color: var(--border-active);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .style-card:hover::after {
+      opacity: 1;
+    }
+
+    .style-card.active {
+      border-color: var(--accent-sakura);
+      background: rgba(255, 107, 157, 0.06);
+      box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.08), 0 4px 20px rgba(255, 107, 157, 0.1);
+    }
+
+    .style-card .style-icon {
+      font-size: 18px;
+    }
+
+    .style-card .style-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+
+    .style-card .style-desc {
+      font-size: 10px;
+      color: var(--text3);
+      line-height: 1.4;
+    }
+
+    /* ═══ Size Selector ═══ */
+    .size-options {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .size-btn {
+      padding: 8px 16px;
+      border-radius: 24px;
+      background: var(--surface2);
+      border: 1.5px solid transparent;
+      color: var(--text2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .size-btn:hover {
+      color: var(--text);
+      border-color: var(--border-active);
+      background: var(--surface3);
+    }
+
+    .size-btn.active {
+      border-color: var(--accent-indigo);
+      color: var(--accent-indigo);
+      background: rgba(139, 124, 246, 0.08);
+      box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.06);
+    }
+
+    /* ═══ Text Inputs ═══ */
+    .prompt-input,
+    .story-input {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      resize: vertical;
+      min-height: 80px;
+      transition: all 0.3s;
+      line-height: 1.6;
+    }
+
+    .story-input {
+      min-height: 60px;
+      font-size: 13px;
+    }
+
+    .prompt-input:focus,
+    .story-input:focus {
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.03);
+      background: var(--surface3);
+    }
+
+    .prompt-input::placeholder,
+    .story-input::placeholder {
+      color: var(--text3);
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 10px;
+      color: var(--text3);
+      margin-top: 6px;
+    }
+
+    /* ═══ Generate Button ═══ */
+    .generate-btn {
+      width: 100%;
+      padding: 16px 28px;
+      border-radius: var(--radius);
+      border: none;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      letter-spacing: 0.3px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--accent-sakura), var(--accent-indigo));
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(255, 107, 157, 0.2), 0 0 40px rgba(139, 124, 246, 0.1);
+    }
+
+    .generate-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), transparent, rgba(255, 255, 255, 0.05));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .generate-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(255, 107, 157, 0.3), 0 0 60px rgba(139, 124, 246, 0.15);
+    }
+
+    .generate-btn:hover::before {
+      opacity: 1;
+    }
+
+    .generate-btn:active {
+      transform: translateY(0);
+    }
+
+    .generate-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .generate-btn .btn-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ═══ Preset Chips ═══ */
+    .chips-section {
+      padding: 16px 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 7px 14px;
+      border-radius: 20px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .chip:hover {
+      color: var(--text);
+      border-color: rgba(212, 165, 116, 0.35);
+      background: var(--surface3);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    /* ═══════════════════ RIGHT PANEL — Gallery ═══════════════════ */
+    .gallery-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gallery-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(6, 6, 11, 0.9);
+      backdrop-filter: blur(12px);
+      flex-shrink: 0;
+    }
+
+    .gallery-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gallery-count {
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: var(--surface3);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text3);
+    }
+
+    .clear-gallery-btn {
+      padding: 6px 14px;
+      border-radius: var(--radius-xs);
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text3);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .clear-gallery-btn:hover {
+      color: var(--accent-red);
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+
+    .gallery-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .gallery-card {
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      animation: cardIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .gallery-card:hover {
+      border-color: var(--border-active);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 60px rgba(139, 124, 246, 0.05);
+    }
+
+    .gallery-card img {
+      width: 100%;
+      display: block;
+      cursor: pointer;
+      transition: transform 0.4s;
+    }
+
+    .gallery-card:hover img {
+      transform: scale(1.02);
+    }
+
+    .gallery-card-info {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gallery-card-prompt {
+      font-size: 12px;
+      color: var(--text2);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .gallery-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gallery-card-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .gallery-tag {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .gallery-tag.style-tag {
+      background: rgba(255, 107, 157, 0.1);
+      color: var(--accent-sakura);
+    }
+
+    .gallery-tag.size-tag {
+      background: rgba(139, 124, 246, 0.1);
+      color: var(--accent-indigo);
+    }
+
+    .download-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-xs);
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .download-btn:hover {
+      color: var(--accent-green);
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    /* ═══ Empty State ═══ */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .empty-icon {
+      width: 100px;
+      height: 100px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, var(--surface2), var(--surface3));
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 44px;
+      margin-bottom: 28px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4), 0 0 80px rgba(255, 107, 157, 0.04);
+      animation: iconFloat 5s ease-in-out infinite;
+    }
+
+    @keyframes iconFloat {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(0deg);
+      }
+
+      25% {
+        transform: translateY(-8px) rotate(2deg);
+      }
+
+      75% {
+        transform: translateY(4px) rotate(-1deg);
+      }
+    }
+
+    .empty-state h2 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent-gold) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      color: var(--text3);
+      max-width: 300px;
+      line-height: 1.7;
+    }
+
+    .empty-badge {
+      margin-top: 20px;
+      padding: 6px 16px;
+      border-radius: 20px;
+      background: rgba(139, 124, 246, 0.08);
+      border: 1px solid rgba(139, 124, 246, 0.15);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-indigo);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* ═══ Lightbox ═══ */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(20px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      animation: fadeIn 0.3s;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 90vw;
+      max-height: 90vh;
+      border-radius: var(--radius);
+      box-shadow: 0 20px 80px rgba(0, 0, 0, 0.5);
+      animation: zoomIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+    }
+
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes zoomIn {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* ═══ Loading Overlay ═══ */
+    .loading-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 6, 11, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .loading-overlay.active {
+      display: flex;
+    }
+
+    .loading-spinner {
+      width: 56px;
+      height: 56px;
+      border: 3px solid rgba(255, 255, 255, 0.06);
+      border-top: 3px solid var(--accent-sakura);
+      border-right: 3px solid var(--accent-indigo);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-text {
+      font-size: 14px;
+      color: var(--text2);
+      font-weight: 500;
+    }
+
+    .loading-sub {
+      font-size: 11px;
+      color: var(--text3);
+    }
+
+    /* ═══ Story Mode Toggle ═══ */
+    .story-mode-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .story-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .story-toggle-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .story-toggle-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .story-toggle-desc {
+      font-size: 10px;
+      color: var(--text3);
+      line-height: 1.4;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      display: none;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--surface3);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--text3);
+      border-radius: 50%;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .toggle-switch input:checked+.toggle-slider {
+      background: rgba(255, 107, 157, 0.15);
+      border-color: var(--accent-sakura);
+      box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.08), 0 0 16px rgba(255, 107, 157, 0.1);
+    }
+
+    .toggle-switch input:checked+.toggle-slider::before {
+      left: 24px;
+      background: var(--accent-sakura);
+      box-shadow: 0 0 8px rgba(255, 107, 157, 0.4);
+    }
+
+    /* ═══ Multi-Reference Thumbnails ═══ */
+    .ref-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .ref-upload-btn,
+    .ref-clear-all-btn {
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .ref-upload-btn:hover {
+      color: var(--accent-cyan);
+      border-color: rgba(34, 211, 238, 0.3);
+    }
+
+    .ref-clear-all-btn:hover {
+      color: var(--accent-red);
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+
+    .ref-thumbs {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .ref-thumbs.visible {
+      display: flex;
+    }
+
+    .ref-thumb {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 107, 157, 0.3);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+      animation: msgIn 0.3s ease;
+    }
+
+    .ref-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ref-thumb-remove {
+      position: absolute;
+      top: -1px;
+      right: -1px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(248, 113, 113, 0.9);
+      border: none;
+      color: #fff;
+      font-size: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .ref-thumb:hover .ref-thumb-remove {
+      opacity: 1;
+    }
+
+    .ref-count {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--accent-sakura);
+      letter-spacing: 0.5px;
+      margin-top: 6px;
+    }
+
+    /* ═══ Gallery Card Buttons ═══ */
+    .gallery-card-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .gallery-action-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      color: var(--text3);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .gallery-action-btn:hover {
+      color: var(--text);
+      border-color: var(--border-active);
+    }
+
+    .gallery-action-btn.ref-btn:hover {
+      color: var(--accent-sakura);
+      border-color: rgba(255, 107, 157, 0.3);
+    }
+
+    .gallery-action-btn.fix-btn:hover {
+      color: var(--accent-gold);
+      border-color: rgba(212, 165, 116, 0.3);
+    }
+
+    /* ═══ Rectification Modal ═══ */
+    .rectify-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 1500;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rectify-modal.open {
+      display: flex;
+    }
+
+    .rectify-box {
+      background: var(--surface2);
+      border: 1px solid var(--border-active);
+      border-radius: 18px;
+      padding: 28px;
+      width: 90%;
+      max-width: 480px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      animation: zoomIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .rectify-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rectify-sub {
+      font-size: 12px;
+      color: var(--text3);
+      margin-bottom: 16px;
+    }
+
+    .rectify-img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      background: #000;
+    }
+
+    .rectify-input {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      resize: vertical;
+      min-height: 70px;
+      line-height: 1.5;
+      transition: all 0.3s;
+    }
+
+    .rectify-input:focus {
+      border-color: rgba(212, 165, 116, 0.4);
+    }
+
+    .rectify-input::placeholder {
+      color: var(--text3);
+    }
+
+    .rectify-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      justify-content: flex-end;
+    }
+
+    .rectify-cancel,
+    .rectify-submit {
+      padding: 10px 22px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      border: none;
+    }
+
+    .rectify-cancel {
+      background: var(--surface3);
+      color: var(--text2);
+      border: 1px solid var(--border);
+    }
+
+    .rectify-cancel:hover {
+      color: var(--text);
+    }
+
+    .rectify-submit {
+      background: linear-gradient(135deg, var(--accent-gold), #e8a060);
+      color: #000;
+      font-weight: 700;
+    }
+
+    .rectify-submit:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(212, 165, 116, 0.3);
+    }
+
+    @keyframes msgIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ═══ Toast ═══ */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      padding: 12px 24px;
+      border-radius: var(--radius-sm);
+      background: var(--surface3);
+      border: 1px solid var(--border-active);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 2000;
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.error {
+      border-color: rgba(248, 113, 113, 0.4);
+      color: var(--accent-red);
+    }
+
+    .toast.success {
+      border-color: rgba(52, 211, 153, 0.4);
+      color: var(--accent-green);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <!-- ═══════════════════ TOPBAR ═══════════════════ -->
+    <div class="topbar">
+      <div class="topbar-logo">
+        <div class="logo-icon">墨</div>
+        <h1>Manga Studio <span>by Gemini</span></h1>
+      </div>
+
+      <select class="model-select" id="modelSelect">
+        <option value="gemini-3.1-flash-image-preview" selected>🍌 Nano Banana 2 (2K)</option>
+        <option value="gemini-2.5-flash-preview-image-generation">⚡ Gemini 2.5 Flash Image</option>
+        <option value="gemini-2.5-pro-preview-06-05">◆ Gemini 2.5 Pro</option>
+        <option value="gemini-3-pro-image-preview">✧ Gemini 3 Pro Image (4K)</option>
+      </select>
+
+      <div class="topbar-links">
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="topbar-link studio">🔑 AI
+          Studio</a>
+        <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" class="topbar-link vertex">☁️ Google
+          Cloud</a>
+      </div>
+
+      <input type="password" class="api-input" id="apiKey" placeholder="Paste your Gemini API key…" />
+    </div>
+
+    <!-- ═══════════════════ MAIN ═══════════════════ -->
+    <div class="main">
+      <!-- ═══ LEFT: Controls ═══ -->
+      <div class="controls-panel">
+        <!-- Style Section -->
+        <div class="section">
+          <div class="section-label">Art Style</div>
+          <div class="style-grid" id="styleGrid">
+            <div class="style-card active" data-style="shonen">
+              <span class="style-icon">⚔️</span>
+              <span class="style-name">少年 Shōnen</span>
+              <span class="style-desc">Dynamic action, speed lines</span>
+            </div>
+            <div class="style-card" data-style="shojo">
+              <span class="style-icon">🌸</span>
+              <span class="style-name">少女 Shōjo</span>
+              <span class="style-desc">Romantic, detailed eyes, florals</span>
+            </div>
+            <div class="style-card" data-style="seinen">
+              <span class="style-icon">🖤</span>
+              <span class="style-name">青年 Seinen</span>
+              <span class="style-desc">Dark, mature, realistic</span>
+            </div>
+            <div class="style-card" data-style="chibi">
+              <span class="style-icon">🎀</span>
+              <span class="style-name">ちび Chibi</span>
+              <span class="style-desc">Cute super-deformed style</span>
+            </div>
+            <div class="style-card" data-style="anime">
+              <span class="style-icon">✨</span>
+              <span class="style-name">アニメ Anime</span>
+              <span class="style-desc">Vibrant colorful illustration</span>
+            </div>
+            <div class="style-card" data-style="comic">
+              <span class="style-icon">💥</span>
+              <span class="style-name">Comic Book</span>
+              <span class="style-desc">Western comic, bold colors</span>
+            </div>
+            <div class="style-card" data-style="cartoon">
+              <span class="style-icon">🎨</span>
+              <span class="style-name">Cartoon</span>
+              <span class="style-desc">Simplified, fun, expressive</span>
+            </div>
+            <div class="style-card" data-style="webtoon">
+              <span class="style-icon">📱</span>
+              <span class="style-name">웹툰 Webtoon</span>
+              <span class="style-desc">Korean webtoon, clean lines</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Size Section -->
+        <div class="section">
+          <div class="section-label">Image Size</div>
+          <div class="size-options" id="sizeOptions">
+            <button class="size-btn active" data-size="square">◻ Square 1:1</button>
+            <button class="size-btn" data-size="portrait">▯ Portrait 3:4</button>
+            <button class="size-btn" data-size="landscape">▭ Landscape 4:3</button>
+            <button class="size-btn" data-size="wallpaper">📱 Wallpaper 9:16</button>
+          </div>
+        </div>
+
+        <!-- Story Mode Toggle -->
+        <div class="section">
+          <div class="section-label">Consistency Mode</div>
+          <div class="story-mode-section">
+            <div class="story-toggle-row">
+              <div class="story-toggle-info">
+                <div class="story-toggle-title">🔗 Story Mode</div>
+                <div class="story-toggle-desc">Keep same characters & style across images</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="storyModeToggle">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="ref-actions">
+              <button class="ref-upload-btn" onclick="document.getElementById('refFileInput').click()">📎 Upload
+                Reference</button>
+              <button class="ref-clear-all-btn" onclick="clearAllRefs()">✕ Clear All</button>
+            </div>
+            <input type="file" id="refFileInput" accept="image/*" multiple style="display:none"
+              onchange="handleRefUpload(event)">
+            <div class="ref-thumbs" id="refThumbs"></div>
+            <div class="ref-count" id="refCount"></div>
+          </div>
+        </div>
+
+        <!-- Prompt Section -->
+        <div class="section">
+          <div class="section-label">Prompt</div>
+          <textarea class="prompt-input" id="promptInput"
+            placeholder="Describe what you want to see…&#10;e.g. A fierce samurai standing on a cliff at sunset, cherry blossoms swirling in the wind"
+            rows="3"></textarea>
+          <div class="char-count"><span id="charCount">0</span> / 2000</div>
+        </div>
+
+        <!-- Story / Context Section -->
+        <div class="section">
+          <div class="section-label">Story Context <span
+              style="font-weight:400;letter-spacing:0;text-transform:none;color:var(--text3)">(optional)</span></div>
+          <textarea class="story-input" id="storyInput"
+            placeholder="Add narrative context to enrich the scene…&#10;e.g. This is chapter 5, where the hero confronts his rival"
+            rows="2"></textarea>
+        </div>
+
+        <!-- Generate -->
+        <div class="section">
+          <button class="generate-btn" id="generateBtn" onclick="generate()">
+            <span class="btn-content">✦ Generate Artwork</span>
+          </button>
+        </div>
+
+        <!-- Presets -->
+        <div class="chips-section">
+          <div class="section-label" style="padding:0 0 10px 0">Quick Prompts</div>
+          <div class="chips-wrap" id="chipsWrap">
+            <div class="chip"
+              data-prompt="A fierce samurai standing on a cliff at sunset, cherry blossoms swirling in the wind, dramatic lighting">
+              ⚔️ Samurai Sunset</div>
+            <div class="chip"
+              data-prompt="A magical girl mid-transformation sequence, ribbons of light swirling around her, sparkles and stardust, dynamic pose">
+              🌟 Magical Girl</div>
+            <div class="chip"
+              data-prompt="A cyberpunk city street at night, neon signs in Japanese, rain-soaked pavement reflecting colorful lights, a lone figure with an umbrella">
+              🌃 Cyberpunk Tokyo</div>
+            <div class="chip"
+              data-prompt="A dragon coiled around a mountain peak, breathing fire into stormy clouds, epic scale, detailed scales and wings">
+              🐉 Dragon Mountain</div>
+            <div class="chip"
+              data-prompt="A cute cat girl sitting in a cozy café, surrounded by pastries and coffee, warm lighting, kawaii aesthetic">
+              🐱 Cat Girl Café</div>
+            <div class="chip"
+              data-prompt="Two rival warriors facing each other in a dramatic standoff, speed lines radiating outward, intense expressions, action manga panel composition">
+              💫 Epic Standoff</div>
+            <div class="chip"
+              data-prompt="A peaceful zen garden with a koi pond, cherry blossom trees, a wooden bridge, morning mist, serene atmosphere">
+              🏯 Zen Garden</div>
+            <div class="chip"
+              data-prompt="A mecha robot in an epic battle pose, glowing energy core, detailed mechanical parts, explosions in the background, sci-fi manga style">
+              🤖 Mecha Battle</div>
+            <div class="chip"
+              data-prompt="A mysterious witch in a dark forest, glowing potions floating around her, magical runes in the air, moonlight filtering through twisted trees">
+              🧙‍♀️ Forest Witch</div>
+            <div class="chip"
+              data-prompt="A high school scene on the rooftop, wind blowing through hair, confession moment, emotional, golden hour sunlight, detailed background">
+              🌅 Rooftop Scene</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ RIGHT: Gallery ═══ -->
+      <div class="gallery-panel" id="galleryPanel">
+        <div class="gallery-header">
+          <div class="gallery-title">
+            Gallery <span class="gallery-count" id="galleryCount">0</span>
+          </div>
+          <button class="clear-gallery-btn" onclick="clearGallery()">✕ Clear All</button>
+        </div>
+
+        <div class="gallery-content" id="galleryContent">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon">🎨</div>
+            <h2>Your manga awaits</h2>
+            <p>Choose a style, describe your scene, and let Gemini bring your vision to life.</p>
+            <div class="empty-badge">Powered by Gemini AI</div>
+          </div>
+          <div class="gallery-grid" id="galleryGrid" style="display:none"></div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+          <div class="loading-spinner"></div>
+          <div class="loading-text" id="loadingText">Generating your artwork…</div>
+          <div class="loading-sub" id="loadingSub">This may take 10-30 seconds depending on the model</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <img id="lightboxImg" src="" alt="Full size artwork" />
+  </div>
+
+  <!-- Rectification Modal -->
+  <div class="rectify-modal" id="rectifyModal">
+    <div class="rectify-box">
+      <div class="rectify-title">🔧 Rectify Image</div>
+      <div class="rectify-sub">Describe what's wrong and the AI will try to fix it</div>
+      <img class="rectify-img" id="rectifyImg" src="" alt="Image to fix" />
+      <textarea class="rectify-input" id="rectifyInput"
+        placeholder="Ex: The eyes are different colors, make them both blue&#10;Ex: The hair should be longer&#10;Ex: Remove the extra arm"></textarea>
+      <div class="rectify-actions">
+        <button class="rectify-cancel" onclick="closeRectifyModal()">Cancel</button>
+        <button class="rectify-submit" onclick="submitRectification()">🔧 Fix It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ═══════════════════════════ STYLE DEFINITIONS ═══════════════════════════
+    const STYLES = {
+      shonen: {
+        name: "Shōnen",
+        prompt: "Japanese shonen manga art style, black and white ink illustration with screentones, dynamic action composition, bold expressive lines, speed lines and motion blur effects, dramatic shading with heavy contrast, exaggerated expressions, inspired by Dragon Ball / Naruto / One Piece manga art"
+      },
+      shojo: {
+        name: "Shōjo",
+        prompt: "Japanese shojo manga art style, delicate and elegant line art, large sparkling expressive eyes with detailed reflections and highlights, floral motifs and sparkle effects in background, soft gradient shading, flowing hair with intricate detail, romantic and dreamy atmosphere, inspired by Sailor Moon / Cardcaptor Sakura / Fruits Basket manga art"
+      },
+      seinen: {
+        name: "Seinen",
+        prompt: "Japanese seinen manga art style, highly detailed realistic proportions, dark and grittier tone, intricate crosshatching and fine line work, photorealistic shading and textures, mature atmospheric composition, cinematic panel framing, inspired by Berserk / Vagabond / Vinland Saga manga art"
+      },
+      chibi: {
+        name: "Chibi",
+        prompt: "Japanese chibi/super-deformed manga art style, extremely cute and kawaii proportions with oversized head (head-to-body ratio 1:1), round simplified features, huge sparkling eyes, tiny body and limbs, exaggerated emotional expressions, pastel colors, adorable and playful mood"
+      },
+      anime: {
+        name: "Anime",
+        prompt: "High quality anime illustration style, vibrant and rich color palette, clean cel-shaded coloring, detailed character design with expressive large eyes, dynamic lighting with rim lights and color bounces, beautiful detailed backgrounds, studio quality like Ghibli / Makoto Shinkai / Ufotable anime art"
+      },
+      comic: {
+        name: "Comic Book",
+        prompt: "Western comic book art style, bold black ink outlines, halftone dot shading effects, dynamic superhero-style compositions, dramatic foreshortening and perspective, vivid saturated colors with flat cel-shading, action-packed panel composition, inspired by Marvel / DC Comics art style"
+      },
+      cartoon: {
+        name: "Cartoon",
+        prompt: "Modern cartoon illustration style, simplified and stylized character design, clean vector-like lines, bright and fun color palette, exaggerated proportions for comedic effect, expressive faces with bold outlines, playful and energetic composition, smooth gradient shading"
+      },
+      webtoon: {
+        name: "Webtoon",
+        prompt: "Korean webtoon/manhwa digital art style, clean and polished line art, soft digital coloring with smooth gradients, semi-realistic character proportions, beautiful detailed eyes, pastel and vibrant color palette, cinematic vertical panel composition, inspired by Solo Leveling / Tower of God / True Beauty manhwa art"
+      }
+    };
+
+    const SIZE_LABELS = {
+      square: "1:1 Square",
+      portrait: "3:4 Portrait",
+      landscape: "4:3 Landscape",
+      wallpaper: "9:16 Wallpaper"
+    };
+
+    // Real aspect ratios sent to the API via imageConfig (text hints alone are ignored by image models)
+    const ASPECT_RATIOS = {
+      square: "1:1",
+      portrait: "3:4",
+      landscape: "4:3",
+      wallpaper: "9:16"
+    };
+
+    // ═══════════════════════════ STATE ═══════════════════════════
+    let selectedStyle = 'shonen';
+    let selectedSize = 'square';
+    let galleryItems = [];
+    let isGenerating = false;
+    let storyModeEnabled = false;
+    let referenceImages = []; // Array of { base64, mimeType, label }
+    let rectifyTarget = null; // { index, dataUrl, base64, mimeType }
+
+    // ═══════════════════════════ DOM REFS ═══════════════════════════
+    const apiKeyInput = document.getElementById('apiKey');
+    const modelSelect = document.getElementById('modelSelect');
+    const promptInput = document.getElementById('promptInput');
+    const storyInput = document.getElementById('storyInput');
+    const generateBtn = document.getElementById('generateBtn');
+    const galleryGrid = document.getElementById('galleryGrid');
+    const emptyState = document.getElementById('emptyState');
+    const galleryCountEl = document.getElementById('galleryCount');
+    const charCountEl = document.getElementById('charCount');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+    const loadingSub = document.getElementById('loadingSub');
+
+    // ═══════════════════════════ STYLE SELECTION ═══════════════════════════
+    document.getElementById('styleGrid').addEventListener('click', e => {
+      const card = e.target.closest('.style-card');
+      if (!card) return;
+      document.querySelectorAll('.style-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      selectedStyle = card.dataset.style;
+    });
+
+    // ═══════════════════════════ SIZE SELECTION ═══════════════════════════
+    document.getElementById('sizeOptions').addEventListener('click', e => {
+      const btn = e.target.closest('.size-btn');
+      if (!btn) return;
+      document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedSize = btn.dataset.size;
+    });
+
+    // ═══════════════════════════ CHIPS ═══════════════════════════
+    document.getElementById('chipsWrap').addEventListener('click', e => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      promptInput.value = chip.dataset.prompt;
+      charCountEl.textContent = promptInput.value.length;
+      promptInput.focus();
+    });
+
+    // ═══════════════════════════ STORY MODE & MULTI-REF ═══════════════════════════
+    const storyModeToggle = document.getElementById('storyModeToggle');
+    const refThumbs = document.getElementById('refThumbs');
+    const refCount = document.getElementById('refCount');
+
+    storyModeToggle.addEventListener('change', () => {
+      storyModeEnabled = storyModeToggle.checked;
+      if (storyModeEnabled) {
+        showToast('Story Mode ON — characters will stay consistent', 'success');
+      }
+      renderRefThumbs();
+    });
+
+    function addRefImage(base64, mimeType, label) {
+      if (referenceImages.length >= 4) {
+        showToast('Max 4 reference images. Remove one first.', 'error');
+        return;
+      }
+      referenceImages.push({ base64, mimeType, label });
+      renderRefThumbs();
+    }
+
+    function removeRefImage(idx) {
+      referenceImages.splice(idx, 1);
+      renderRefThumbs();
+    }
+
+    function clearAllRefs() {
+      referenceImages = [];
+      renderRefThumbs();
+    }
+
+    function renderRefThumbs() {
+      refThumbs.innerHTML = '';
+      if (referenceImages.length === 0) {
+        refThumbs.classList.remove('visible');
+        refCount.textContent = '';
+        return;
+      }
+      refThumbs.classList.add('visible');
+      refCount.textContent = `${referenceImages.length} reference${referenceImages.length > 1 ? 's' : ''} active`;
+      referenceImages.forEach((ref, i) => {
+        const thumb = document.createElement('div');
+        thumb.className = 'ref-thumb';
+        thumb.innerHTML = `
+          <img src="data:${ref.mimeType};base64,${ref.base64}" alt="Ref ${i + 1}" />
+          <button class="ref-thumb-remove" onclick="removeRefImage(${i})">✕</button>
+        `;
+        refThumbs.appendChild(thumb);
+      });
+    }
+
+    function handleRefUpload(event) {
+      const files = event.target.files;
+      for (const file of files) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          const parts = dataUrl.split(',');
+          const mimeType = parts[0].split(':')[1].split(';')[0];
+          addRefImage(parts[1], mimeType, file.name);
+          showToast(`Reference added: ${file.name}`, 'success');
+        };
+        reader.readAsDataURL(file);
+      }
+      event.target.value = ''; // reset
+    }
+
+    function addGalleryImageAsRef(index) {
+      const item = galleryItems[index];
+      if (!item) return;
+      const parts = item.dataUrl.split(',');
+      const mimeType = parts[0].split(':')[1].split(';')[0];
+      // Auto-enable story mode
+      if (!storyModeEnabled) {
+        storyModeEnabled = true;
+        storyModeToggle.checked = true;
+      }
+      addRefImage(parts[1], mimeType, item.promptText || `Image #${index + 1}`);
+      showToast('Image added as reference 🔗', 'success');
+    }
+
+    // ═══════════════════════════ CHAR COUNT ═══════════════════════════
+    promptInput.addEventListener('input', () => {
+      charCountEl.textContent = promptInput.value.length;
+    });
+
+    // ═══════════════════════════ TOAST ═══════════════════════════
+    function showToast(msg, type = '') {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = 'toast show' + (type ? ' ' + type : '');
+      const duration = type === 'error' ? 8000 : 3500;
+      setTimeout(() => { toast.className = 'toast'; }, duration);
+    }
+
+    // ═══════════════════════════ LIGHTBOX ═══════════════════════════
+    function openLightbox(src) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+
+    // ═══════════════════════════ DOWNLOAD ═══════════════════════════
+    function downloadImage(dataUrl, index) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `manga-studio-${selectedStyle}-${index + 1}.png`;
+      a.click();
+      showToast('Image downloaded!', 'success');
+    }
+
+    // ═══════════════════════════ GALLERY ═══════════════════════════
+    function updateGallery() {
+      galleryCountEl.textContent = galleryItems.length;
+      if (galleryItems.length === 0) {
+        emptyState.style.display = 'flex';
+        galleryGrid.style.display = 'none';
+      } else {
+        emptyState.style.display = 'none';
+        galleryGrid.style.display = 'grid';
+      }
+    }
+
+    function addToGallery(dataUrl, promptText, style, size) {
+      const index = galleryItems.length;
+      galleryItems.push({ dataUrl, promptText, style, size });
+
+      const card = document.createElement('div');
+      card.className = 'gallery-card';
+      card.setAttribute('data-index', index);
+      const safePrompt = escapeHtml(promptText);
+      card.innerHTML = `
+        <img src="${dataUrl}" alt="Generated artwork" onclick="openLightbox(galleryItems[${index}].dataUrl)" />
+        <div class="gallery-card-info">
+          <div class="gallery-card-prompt">${safePrompt}</div>
+          <div class="gallery-card-meta">
+            <div class="gallery-card-tags">
+              <span class="gallery-tag style-tag">${STYLES[style]?.name || style}</span>
+              <span class="gallery-tag size-tag">${SIZE_LABELS[size] || size}</span>
+            </div>
+            <div class="gallery-card-actions">
+              <button class="gallery-action-btn ref-btn" onclick="addGalleryImageAsRef(${index})" title="Use as reference">🔗 Ref</button>
+              <button class="gallery-action-btn fix-btn" onclick="openRectifyModal(${index})" title="Fix errors">🔧 Fix</button>
+              <button class="download-btn" onclick="downloadImage(galleryItems[${index}].dataUrl, ${index})">⬇ Save</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      galleryGrid.prepend(card);
+      updateGallery();
+    }
+
+    function clearGallery() {
+      galleryItems = [];
+      galleryGrid.innerHTML = '';
+      referenceImages = [];
+      renderRefThumbs();
+      updateGallery();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // ═══════════════════════════ BUILD PROMPT ═══════════════════════════
+    function buildFullPrompt() {
+      const userPrompt = promptInput.value.trim();
+      const storyContext = storyInput.value.trim();
+      const styleDef = STYLES[selectedStyle];
+      const sizeHint = SIZE_LABELS[selectedSize];
+
+      let full = `Generate an illustration in the following style:\n${styleDef.prompt}\n\n`;
+      full += `Image aspect ratio / format: ${sizeHint}\n\n`;
+      full += `Subject / Scene:\n${userPrompt}\n`;
+
+      if (storyContext) {
+        full += `\nNarrative Context:\n${storyContext}\n`;
+      }
+
+      // Add consistency instructions when Story Mode is on
+      if (storyModeEnabled && referenceImages.length > 0) {
+        full += `\nCHARACTER CONSISTENCY INSTRUCTIONS:\n${referenceImages.length} reference image(s) are provided. You MUST maintain EXACT visual consistency with these references:\n- Keep the SAME character design: face shape, eye shape/color, hair style/color, body proportions\n- Keep the SAME art style: line weight, shading technique, color palette\n- Keep the SAME outfit/clothing details unless the prompt explicitly asks for a change\n- Each character should be clearly recognizable as the SAME person from their reference\n- Only change the pose, expression, and scene as described in the new prompt\n- If multiple reference characters are given, include ALL of them in the scene\n`;
+      }
+
+      full += `\nIMPORTANT: Generate a high-quality, detailed illustration. Focus on composition, lighting, and artistic quality. The artwork should be stunning and publication-ready. Do not include any text or speech bubbles unless explicitly requested.`;
+
+      return full;
+    }
+
+    // ═══════════════════════════ GENERATE ═══════════════════════════
+    let _genTimer = null;
+    let _genTimeoutId = null;
+
+    function resetGenerateState() {
+      isGenerating = false;
+      generateBtn.disabled = false;
+      generateBtn.querySelector('.btn-content').innerHTML = '✦ Generate Artwork';
+      loadingOverlay.classList.remove('active');
+      if (_genTimer) { clearInterval(_genTimer); _genTimer = null; }
+      if (_genTimeoutId) { clearTimeout(_genTimeoutId); _genTimeoutId = null; }
+    }
+
+    async function generate() {
+      // If stuck, force reset and let user retry
+      if (isGenerating) {
+        console.warn('[Manga Studio] Was stuck generating - force reset');
+        resetGenerateState();
+        showToast('Reset! Click Generate again.', 'success');
+        return;
+      }
+
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) { showToast('Please enter your Gemini API key', 'error'); apiKeyInput.focus(); return; }
+
+      const userPrompt = promptInput.value.trim();
+      if (!userPrompt) { showToast('Please describe what you want to generate', 'error'); promptInput.focus(); return; }
+
+      isGenerating = true;
+      generateBtn.disabled = true;
+      generateBtn.querySelector('.btn-content').innerHTML = '<span class="loading-spinner" style="width:18px;height:18px;border-width:2px;margin:0"></span> Generating…';
+      loadingOverlay.classList.add('active');
+      loadingText.textContent = 'Sending your prompt to Gemini…';
+      loadingSub.textContent = 'This may take 10-60s';
+
+      let elapsed = 0;
+      _genTimer = setInterval(() => {
+        elapsed++;
+        loadingSub.textContent = `Elapsed: ${elapsed}s — Please wait…`;
+      }, 1000);
+
+      const model = modelSelect.value;
+      const fullPrompt = buildFullPrompt();
+      const controller = new AbortController();
+      _genTimeoutId = setTimeout(() => controller.abort(), 120000);
+
+      try {
+        console.log('[Manga Studio] Model:', model, '| Prompt:', fullPrompt.length, 'chars');
+        loadingText.textContent = 'Gemini is creating your artwork…';
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+        const requestParts = [];
+        if (storyModeEnabled && referenceImages.length > 0) {
+          for (const ref of referenceImages) {
+            requestParts.push({ inlineData: { mimeType: ref.mimeType, data: ref.base64 } });
+          }
+          loadingText.textContent = `Generating with ${referenceImages.length} reference(s)…`;
+        }
+        requestParts.push({ text: fullPrompt });
+
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: requestParts }],
+            generationConfig: { responseModalities: ["IMAGE", "TEXT"], temperature: storyModeEnabled ? 0.6 : 1.0, imageConfig: { aspectRatio: ASPECT_RATIOS[selectedSize] || "1:1" } }
+          }),
+          signal: controller.signal
+        });
+
+        console.log('[Manga Studio] Status:', response.status);
+        if (!response.ok) {
+          const et = await response.text();
+          let msg = `API Error ${response.status}`;
+          try { msg = JSON.parse(et).error?.message || msg; } catch (e) { msg += ': ' + et.substring(0, 200); }
+          throw new Error(msg);
+        }
+
+        const data = await response.json();
+        loadingText.textContent = 'Processing…';
+        const candidates = data.candidates || [];
+        let imageFound = false;
+
+        for (const c of candidates) {
+          for (const p of (c.content?.parts || [])) {
+            if (p.inlineData) {
+              const mt = p.inlineData.mimeType || 'image/png';
+              const b64 = p.inlineData.data;
+              addToGallery(`data:${mt};base64,${b64}`, userPrompt, selectedStyle, selectedSize);
+              imageFound = true;
+              if (storyModeEnabled) {
+                if (referenceImages.length >= 4) referenceImages.shift();
+                referenceImages.push({ base64: b64, mimeType: mt, label: userPrompt });
+                renderRefThumbs();
+                showToast('Artwork generated! Reference updated ✨', 'success');
+              } else {
+                showToast('Artwork generated successfully! ✨', 'success');
+              }
+            }
+          }
+        }
+
+        if (!imageFound) {
+          let txt = '';
+          for (const c of candidates) for (const p of (c.content?.parts || [])) if (p.text) txt += p.text;
+          throw new Error(txt ? 'Model returned text, not image: ' + txt.substring(0, 150) : 'No image returned.');
+        }
+
+      } catch (err) {
+        console.error('[Manga Studio] Error:', err);
+        const errorMsg = err.name === 'AbortError'
+          ? 'Request timed out (120s). Try another model or a shorter prompt.'
+          : String(err.message || err);
+        showToast('Error: ' + errorMsg, 'error');
+        // Show persistent error so user can't miss it
+        const errDiv = document.createElement('div');
+        errDiv.style.cssText = 'padding:12px 16px;margin:8px 0;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:10px;color:#f87171;font-size:12px;word-break:break-word;cursor:pointer;';
+        errDiv.title = 'Click to dismiss';
+        errDiv.textContent = '⚠ Error: ' + errorMsg;
+        errDiv.onclick = () => errDiv.remove();
+        galleryGrid.parentElement.insertBefore(errDiv, galleryGrid);
+      } finally {
+        resetGenerateState();
+      }
+    }
+
+    // ═══════════════════════════ RECTIFICATION ═══════════════════════════
+    function openRectifyModal(index) {
+      const item = galleryItems[index];
+      if (!item) return;
+      const parts = item.dataUrl.split(',');
+      const mimeType = parts[0].split(':')[1].split(';')[0];
+      rectifyTarget = { index, dataUrl: item.dataUrl, base64: parts[1], mimeType, size: item.size };
+      document.getElementById('rectifyImg').src = item.dataUrl;
+      document.getElementById('rectifyInput').value = '';
+      document.getElementById('rectifyModal').classList.add('open');
+    }
+
+    function closeRectifyModal() {
+      document.getElementById('rectifyModal').classList.remove('open');
+      rectifyTarget = null;
+    }
+
+    async function submitRectification() {
+      const errorDesc = document.getElementById('rectifyInput').value.trim();
+      if (!errorDesc) { showToast('Please describe what needs to be fixed', 'error'); return; }
+      if (!rectifyTarget) return;
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) { showToast('Please enter your Gemini API key', 'error'); return; }
+      if (isGenerating) return;
+
+      closeRectifyModal();
+      isGenerating = true;
+      generateBtn.disabled = true;
+      generateBtn.querySelector('.btn-content').innerHTML = '<span class="loading-spinner" style="width:18px;height:18px;border-width:2px;margin:0"></span> Fixing…';
+      loadingOverlay.classList.add('active');
+      loadingText.textContent = 'Applying corrections…';
+      loadingSub.textContent = 'The AI is analyzing and fixing the image';
+
+      const model = modelSelect.value;
+      const styleDef = STYLES[selectedStyle];
+
+      const fixPrompt = `You are given an image that has errors. Please regenerate this SAME image but fix the following issues:\n\nERRORS TO FIX:\n${errorDesc}\n\nINSTRUCTIONS:\n- Keep EVERYTHING else exactly the same (characters, style, composition, colors, background)\n- Only fix the specific errors mentioned above\n- Maintain the exact same art style: ${styleDef.prompt}\n- The corrected image should look like a refined version of the original\n\nIMPORTANT: Generate a corrected version of this image.`;
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const body = {
+          contents: [{
+            parts: [
+              { inlineData: { mimeType: rectifyTarget.mimeType, data: rectifyTarget.base64 } },
+              { text: fixPrompt }
+            ]
+          }],
+          generationConfig: { responseModalities: ["IMAGE", "TEXT"], temperature: 0.4, imageConfig: { aspectRatio: ASPECT_RATIOS[rectifyTarget.size] || ASPECT_RATIOS[selectedSize] || "1:1" } }
+        };
+
+        const response = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          let errorMsg = `API Error ${response.status}`;
+          try { errorMsg = JSON.parse(errorText).error?.message || errorMsg; } catch (e) { }
+          throw new Error(errorMsg);
+        }
+
+        const data = await response.json();
+        let imageFound = false;
+        for (const candidate of (data.candidates || [])) {
+          for (const part of (candidate.content?.parts || [])) {
+            if (part.inlineData) {
+              const m = part.inlineData.mimeType || 'image/png';
+              const b = part.inlineData.data;
+              addToGallery(`data:${m};base64,${b}`, `🔧 Fixed: ${errorDesc}`, selectedStyle, selectedSize);
+              imageFound = true;
+              showToast('Image corrected successfully! 🔧✨', 'success');
+            }
+          }
+        }
+        if (!imageFound) throw new Error('No corrected image returned. Try a different description.');
+      } catch (err) {
+        console.error('Rectification error:', err);
+        showToast(err.message, 'error');
+      } finally {
+        isGenerating = false;
+        generateBtn.disabled = false;
+        generateBtn.querySelector('.btn-content').innerHTML = '✦ Generate Artwork';
+        loadingOverlay.classList.remove('active');
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeLightbox(); closeRectifyModal(); }
+    });
+
+    // ═══════════════════════════ KEYBOARD SHORTCUT ═══════════════════════════
+    promptInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        generate();
+      }
+    });
+
+    // ═══════════════════════════ INIT ═══════════════════════════
+    updateGallery();
+
+    // Restore API key from hash if provided
+    if (location.hash) {
+      apiKeyInput.value = location.hash.slice(1);
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,16 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Local env / secrets (never commit API keys)
+.env
+.env.*
+*.key
+secrets.*
+
+# Scratch
+tmp/
+scratch/
